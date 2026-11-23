@@ -75,41 +75,50 @@ object AuthRequest extends ShortformsPerformanceTestBase {
   val getStartPage: HttpRequestBuilder =
     http("[GET] SA1 Start Page")
       .get(shortformsSA1StartUrl + "/start")
-      .check(currentLocation.transform(url => { println("GET URL = " + url); url }))
-      // your existing form parameters here
       .check(status.is(200))
+      .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
+
+//  val clickStart: HttpRequestBuilder =
+//    http("[GET] Click Start")
+//      .get(shortformsSA1StartUrl + "/name")
+//      .check(currentLocation.transform(url => { println("GET URL = " + url); url }))
+//      .check(status.is(200))
+//      .check(currentLocationRegex(""".*/name(/[^/?]+).*""")
+//      .saveAs("urlSuffix"))
 
   val clickStart: HttpRequestBuilder =
-    http("[GET] Click Start")
-      .get(shortformsSA1StartUrl + "/name")
-      .check(currentLocation.transform(url => { println("GET URL = " + url); url }))
-      .check(status.is(200))
-      .check(currentLocation.saveAs("dynamicUrl"))
+    http("[POST] Click Start")
+      .post(shortformsSA1StartUrl + "/start")
+      .formParam("csrfToken", "#{csrfToken}")
+      .check(status.is(303))
+      .check(
+        header("Location")
+          .transform { loc =>
+            println("Location = " + loc)
+            loc.split("/name/").last
+          }
+          .saveAs("journeyId")
+      )
 
   val getFirstAndLastNamePage: HttpRequestBuilder =
     http("[GET] What Is Your Name Page")
-      .get(shortformsSA1StartUrl + "/name/#{dynamicUrl}")
-      .check(currentLocation.transform(url => { println("ACTUAL URL = " + url); url }))
+      .get(shortformsSA1StartUrl + "/name/#{journeyId}")
+      .check(currentLocation.transform(url => { println("GET URL = " + url); url }))
       .check(status.is(200))
-      .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
-      .check(
-        currentLocationRegex(""".*/name(/[^/?]+).*""")
-          .saveAs("dynamicSuffix")
-      )
 
   def postFirstAndLastNamePage(first: String, last: String): HttpRequestBuilder =
-    http("[post] What Is Your Name Page")
-      .get(shortformsSA1StartUrl + "/name")
-      .check(currentLocation.transform(url => { println("ACTUAL URL = " + url); url }))
+    http("[POST] What Is Your Name Page")
+      .post(shortformsSA1StartUrl + "/name/#{journeyId}")
       .formParam("firstName", first)
       .formParam("lastName", last)
       .formParam("csrfToken", "#{csrfToken}")
+      .check(currentLocation.transform(url => { println("Name Page URL = " + url); url }))
       .check(status.is(303))
 
   val getAddPreviousLastNamePage: HttpRequestBuilder =
     http("[GET] Do You Have A Previous Last Name Page")
-      .get(shortformsSA1StartUrl + "/previous-last-name/#{dynamicSuffix}")
-      .check(currentLocation.transform(url => { println("ACTUAL URL = " + url); url }))
+      .get(shortformsSA1StartUrl + "/previous-last-name/#{journeyId}")
+      .check(currentLocation.transform(url => { println("Previous Last Name Page URL = " + url); url }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
