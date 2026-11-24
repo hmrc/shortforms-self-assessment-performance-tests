@@ -26,8 +26,12 @@ trait ShortformsPerformanceTestBase extends ServicesConfiguration {
   val shortformsHost: String =
     baseUrlFor("self-assessment-forms")
 
+  val shortformsALSHost: String =
+    baseUrlFor("lookup-address")
+
   val shortformsSA1StartUrl: String =
     shortformsHost + s"/self-assessment-forms/sa1"
 
-  val addressLookupHost: String = baseUrlFor("lookup-address")
+  val shortformsAddressLookUpUrl: String =
+    shortformsALSHost + "/lookup-address"
 }

@@ -19,7 +19,7 @@ package uk.gov.hmrc.perftests.shortforms.request
 import io.gatling.core.Predef._
 import io.gatling.http.Predef._
 import io.gatling.http.request.builder.HttpRequestBuilder
-
+import io.gatling.commons.validation._
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.ThreadLocalRandom
@@ -78,14 +78,6 @@ object AuthRequest extends ShortformsPerformanceTestBase {
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
-//  val clickStart: HttpRequestBuilder =
-//    http("[GET] Click Start")
-//      .get(shortformsSA1StartUrl + "/name")
-//      .check(currentLocation.transform(url => { println("GET URL = " + url); url }))
-//      .check(status.is(200))
-//      .check(currentLocationRegex(""".*/name(/[^/?]+).*""")
-//      .saveAs("urlSuffix"))
-
   val clickStart: HttpRequestBuilder =
     http("[POST] Click Start")
       .post(shortformsSA1StartUrl + "/start")
@@ -101,45 +93,59 @@ object AuthRequest extends ShortformsPerformanceTestBase {
       )
 
   val getFirstAndLastNamePage: HttpRequestBuilder =
-    http("[GET] What Is Your Name Page")
+    http("[GET] What is your name page")
       .get(shortformsSA1StartUrl + "/name/#{journeyId}")
-      .check(currentLocation.transform(url => { println("GET URL = " + url); url }))
+      .check(currentLocation.transform(url => {
+        println("GET URL = " + url); url
+      }))
       .check(status.is(200))
 
   def postFirstAndLastNamePage(first: String, last: String): HttpRequestBuilder =
-    http("[POST] What Is Your Name Page")
+    http("[POST] What is your name page")
       .post(shortformsSA1StartUrl + "/name/#{journeyId}")
       .formParam("firstName", first)
       .formParam("lastName", last)
       .formParam("csrfToken", "#{csrfToken}")
-      .check(currentLocation.transform(url => { println("Name Page URL = " + url); url }))
+      .check(currentLocation.transform(url => {
+        println("Name Page URL = " + url); url
+      }))
       .check(status.is(303))
 
   val getAddPreviousLastNamePage: HttpRequestBuilder =
-    http("[GET] Do You Have A Previous Last Name Page")
+    http("[GET] Do you have a previous last name page")
       .get(shortformsSA1StartUrl + "/previous-last-name/#{journeyId}")
-      .check(currentLocation.transform(url => { println("Previous Last Name Page URL = " + url); url }))
+      .check(currentLocation.transform(url => {
+        println("Previous Last Name Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
   def postAddPreviousLastNamePage(option: String): HttpRequestBuilder =
-    http("[post] Do You Want To Add The Individual's Address Page")
-      .get(shortformsSA1StartUrl + "/previous-last-name/#{dynamicSuffix}")
+    http("[post] Do you have a previous last name Page")
+      .post(shortformsSA1StartUrl + "/previous-last-name/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Previous Last Name Page URL = " + url); url
+      }))
       .formParam("value", option)
       .formParam("csrfToken", "#{csrfToken}")
       .check(status.is(303))
 
   val getDateOfBirthPage: HttpRequestBuilder =
-    http("[GET] What Is Your Date Of Birth Page")
+    http("[GET] What is your date of birth Page")
       .get(shortformsSA1StartUrl + "/date-of-birth/#{journeyId}")
-      .check(currentLocation.transform(url => { println("ACTUAL URL = " + url); url }))
+      .check(currentLocation.transform(url => {
+        println("Date of Birth Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
   def postDateOfBirthPage: HttpRequestBuilder = {
     val (day, month, year) = randomValidDate()
-    http("[post] Confirm nil return Page")
-      .get(shortformsSA1StartUrl + "/date-of-birth/#{journeyId}")
+    http("[post] What is your date of birth Page")
+      .post(shortformsSA1StartUrl + "/date-of-birth/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Date of Birth Page URL = " + url); url
+      }))
       .formParam("dateOfBirth.day", day)
       .formParam("dateOfBirth.month", month)
       .formParam("dateOfBirth.year", year)
@@ -148,35 +154,91 @@ object AuthRequest extends ShortformsPerformanceTestBase {
   }
 
   val getContactDetailsPage: HttpRequestBuilder =
-    http("[GET] What Are Your Contact Details Page")
-      .get("#{dynamicUrl}")
+    http("[GET] What are your contact details page")
+      .get(shortformsSA1StartUrl + "/contact-details/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Contact Details Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
   def postContactDetailsPage(email: String, phone: String): HttpRequestBuilder =
-    http("[post] What Are Your Contact Details Page")
-      .post("#{dynamicUrl}")
+    http("[post] What are your contact details page")
+      .post(shortformsSA1StartUrl + "/contact-details/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Contact Details Page URL = " + url); url
+      }))
       .formParam("emailAddress", email)
       .formParam("phoneNumber", phone)
       .formParam("csrfToken", "#{csrfToken}")
       .check(status.is(303))
 
+  //  def postAddress(email: String, phone: String): HttpRequestBuilder =
+  //    http("[post] Navigate to Address Look Up Service")
+  //      .post(shortformsSA1StartUrl + "/address/#{journeyId}")
+  //      .check(currentLocation.transform(url => { println("Address Page URL = " + url); url }))
+  //      .formParam("csrfToken", "#{csrfToken}")
+  //      .check(status.is(303))
+  //      .check(
+  //        header("Location")
+  //          .transform { ALS_loc =>
+  //            println("Address LookUp Location = " + ALS_loc)
+  //            ALS_loc.split("/lookup-address/").last
+  //          }
+  //          .saveAs("alsJourneyId")
+  //      )
+
+  val AlsJourneyIdPattern = """/lookup-address/([0-9a-fA-F\-]{36})""".r
+
+  val getAddressRedirect: HttpRequestBuilder =
+    http("[GET] Address (redirect to lookup service)")
+      .get(shortformsSA1StartUrl + "/address/#{journeyId}")
+      .check(status.is(303))
+      .check(header("Location").transform(loc => {
+        println("Address Location = " + loc); loc
+      }))
+      .check(
+        header("Location")
+          .transformOption(locOpt =>
+            locOpt.flatMap(loc => AlsJourneyIdPattern.findFirstMatchIn(loc).map(_.group(1))).success
+          )
+          .saveAs("alsJourneyId")
+      )
+      .check(header("Location").transform(loc => {
+        println("Address New Location = " + loc); loc
+      }))
+
+
+  val getAddressLookupBegin: HttpRequestBuilder =
+    http("[GET] Address Lookup Begin")
+      .get(shortformsAddressLookUpUrl + "/#{alsJourneyId}/begin")
+      .check(status.is(303))
+      .check(header("Location").transform(loc => {
+        println("ALS Begin Location = " + loc); loc
+      }))
+
   val getAddressLookupCountryPicker: HttpRequestBuilder =
     http("[GET] What is the country or territory of your home address Page")
-      .get("#{dynamicUrl}")
+      .get(shortformsAddressLookUpUrl + "/#{alsJourneyId}/country-picker")
       .check(status.is(200))
-      .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
+      .check(css("input[name=csrfToken]", "value").saveAs("alsCsrfToken"))
 
   def postAddressLookupCountryPicker(country: String): HttpRequestBuilder =
     http("[post] What is the country or territory of your home address Page")
-      .post("#{dynamicUrl}")
+      .post(shortformsAddressLookUpUrl + "/#{alsJourneyId}/country-picker")
+      .check(currentLocation.transform(url => {
+        println("Select Address Country Page URL = " + url); url
+      }))
       .formParam("countryCode", country)
       .formParam("csrfToken", "#{csrfToken}")
       .check(status.is(303))
 
   val getManuallyEnterAddressPage: HttpRequestBuilder =
     http("[GET] What is your address page")
-      .get("#{dynamicUrl}")
+      .get(shortformsAddressLookUpUrl + "/#{alsJourneyId}/edit")
+      .check(currentLocation.transform(url => {
+        println("Enter Address Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
@@ -189,7 +251,7 @@ object AuthRequest extends ShortformsPerformanceTestBase {
                                     country: String
                                   ): HttpRequestBuilder =
     http("[post] What is your address page")
-      .post("#{dynamicUrl}")
+      .post(shortformsAddressLookUpUrl + "/#{alsJourneyId}/edit")
       .formParam("line1", addressLine1)
       .formParam("line2", addressLine2)
       .formParam("line3", addressLine3)
@@ -201,13 +263,19 @@ object AuthRequest extends ShortformsPerformanceTestBase {
 
   val getReviewAddress: HttpRequestBuilder =
     http("[GET] Review your address Page")
-      .get("#{dynamicUrl}")
+      .get(shortformsAddressLookUpUrl + "/#{alsJourneyId}/confirm")
+      .check(currentLocation.transform(url => {
+        println("Review Address Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
   val postReviewAddress: HttpRequestBuilder =
     http("[post] Review your address Page")
-      .get("#{dynamicUrl}")
+      .post(shortformsAddressLookUpUrl + "/#{alsJourneyId}/confirm")
+      .check(currentLocation.transform(url => {
+        println("Review Address Page URL = " + url); url
+      }))
       .disableFollowRedirect
       .formParam("csrfToken", "#{csrfToken}")
       .check(status.is(303))
@@ -215,14 +283,20 @@ object AuthRequest extends ShortformsPerformanceTestBase {
 
   val getAddressDateMovedPage: HttpRequestBuilder =
     http("[GET] When did you move to your address page")
-      .get("#{dynamicUrl}")
+      .get(shortformsSA1StartUrl + "/move-address/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Address Moved Date Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
   def postAddressDateMovedPage: HttpRequestBuilder = {
     val (day, month, year) = randomValidDate()
     http("[post] When did you move to your address page")
-      .post("#{dynamicUrl}")
+      .post(shortformsSA1StartUrl + "/move-address/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Address Moved Date Page URL = " + url); url
+      }))
       .formParam("moveAddressDate.day", day)
       .formParam("moveAddressDate.month", month)
       .formParam("moveAddressDate.year", year)
@@ -232,87 +306,111 @@ object AuthRequest extends ShortformsPerformanceTestBase {
 
   val getAddNinoPage: HttpRequestBuilder =
     http("[GET] Do you have a National Insurance number page")
-      .get("#{dynamicUrl}")
+      .get(shortformsSA1StartUrl + "/ni-number/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Add Nino Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
   def postAddNinoPage(option: String): HttpRequestBuilder =
     http("[post] Do you have a National Insurance number page")
-      .post("#{dynamicUrl}")
+      .post(shortformsSA1StartUrl + "/ni-number/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Add Nino Page URL = " + url); url
+      }))
       .formParam("value", option)
       .formParam("csrfToken", "#{csrfToken}")
       .check(status.is(303))
 
   val getNoNinoReasonPage: HttpRequestBuilder =
     http("[GET] Why do you not have a National Insurance number page")
-      .get("#{dynamicUrl}")
+      .get(shortformsSA1StartUrl + "/no-ni-number/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("No Nino Reason Page URL = " + url); url
+      }))
       .check(status.is(200))
-      .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
-//
-//  def postNoNinoReasonPage(reason: String): HttpRequestBuilder =
-//    http("[post] What Is Your Name Page")
-//      .post("#{dynamicUrl}")
-//      .formParam("value", reason)
-//      .formParam("csrfToken", "#{csrfToken}")
-//      .check(status.is(303))
-//      .check(header("Location").saveAs("taxReturnReasonsUrl"))
-
-  val getTaxReturnReasonsPage: HttpRequestBuilder =
-    http("[GET] Why do you need to complete a tax return page")
-      .get("#{dynamicUrl}")
-      .check(status.is(200))
-      .check(css("input.govuk-checkboxes__input", "value").findAll.saveAs("checkboxValues"))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
   def postNoNinoReasonPage(reason: String): HttpRequestBuilder =
     http("[POST] Current Page")
-      .post("#{dynamicUrl}")
+      .post(shortformsSA1StartUrl + "/no-ni-number/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("No Nino Reason Page URL = " + url); url
+      }))
       .formParam("value", reason)
       .formParam("csrfToken", "#{csrfToken}")
       .disableFollowRedirect
       .check(status.is(303))
       .check(header("Location").saveAs("nextUrl"))
 
-  def postTaxReturnPage(): HttpRequestBuilder =
-    http("[post] Why do you need to complete a tax return page")
-      .post("#{dynamicUrl}")
+  val getEnterNinoNumberPage: HttpRequestBuilder =
+    http("[GET] What is your National Insurance number page")
+      .get(shortformsSA1StartUrl + "/enter-ni-number/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Enter Nino Number Page URL = " + url); url
+      }))
+      .check(status.is(200))
+      .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
+
+  def postEnterNinoNumberPage(option: String): HttpRequestBuilder =
+    http("[post] Do you have a National Insurance number page")
+      .post(shortformsSA1StartUrl + "/enter-ni-number/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Enter Nino Number Page URL = " + url); url
+      }))
+      .formParam("value", option)
       .formParam("csrfToken", "#{csrfToken}")
-      .formParam("value[]", "8")
       .check(status.is(303))
+
+  val getTaxReturnReasonsPage: HttpRequestBuilder =
+    http("[GET] Why do you need to complete a tax return page")
+      .get(shortformsSA1StartUrl + "/why-tax-return/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Tax Return Reasons Page URL = " + url); url
+      }))
+      .check(status.is(200))
+      .check(css("input.govuk-checkboxes__input", "value").findAll.saveAs("checkboxValues"))
+      .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
+
+  def postTaxReturnPage(): HttpRequestBuilder =
+    http("[POST] Why do you need to complete a tax return page")
+      .post(shortformsSA1StartUrl + "/why-tax-return/#{journeyId}")
+      .formParam("csrfToken", "#{csrfToken}")
+      .formParam("value[]", session => session("checkboxValues").as[Seq[String]].last)
+      .check(status.is(303))
+      .check(header("Location").transform(loc => {
+        println("Tax Return Reasons Next = " + loc); loc
+      }))
 
   val getOtherTaxReasonPage: HttpRequestBuilder =
     http("[GET] Other reason page")
-      .get("#{dynamicUrl}")
+      .get(shortformsSA1StartUrl + "/date-other-reason/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Other Tax Reasons Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
 
-  def postOtherTaxReasonPage(reason: String): HttpRequestBuilder =
+  def postOtherTaxReasonDatePage(reason: String): HttpRequestBuilder =
     http("[post] Other reason page")
-      .post("#{dynamicUrl}")
+      .post(shortformsSA1StartUrl + "/date-other-reason/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Other Tax Reasons Page URL = " + url); url
+      }))
       .formParam("reason", reason)
-      .formParam("csrfToken", "#{csrfToken}")
+      .formParam("reasonDate.day", _ => randomValidDate()._1.toString)
+      .formParam("reasonDate.month", _ => randomValidDate()._2.toString)
+      .formParam("reason" +
+        "Date.year", _ => randomValidDate()._3.toString).formParam("csrfToken", "#{csrfToken}")
       .check(status.is(303))
-
-  def postOtherTaxReasonDatePage: HttpRequestBuilder = {
-    val (day, month, year) = randomValidDate()
-    http("[post] Other reason page")
-      .post("#{dynamicUrl}")
-      .formParam("reasonDate.day", day)
-      .formParam("reasonDate.month", month)
-      .formParam("reasonDate.year", year)
-      .formParam("csrfToken", "#{csrfToken}")
-      .check(status.is(303))
-  }
 
   val getCheckAnswersPage: HttpRequestBuilder =
     http("[GET] Check answers page")
-      .get("#{dynamicUrl}")
+      .get(shortformsSA1StartUrl + "/check-answers/#{journeyId}")
+      .check(currentLocation.transform(url => {
+        println("Check Answers Page URL = " + url); url
+      }))
       .check(status.is(200))
       .check(css("input[name=csrfToken]", "value").saveAs("csrfToken"))
-
-
-
-
-
-
 }
