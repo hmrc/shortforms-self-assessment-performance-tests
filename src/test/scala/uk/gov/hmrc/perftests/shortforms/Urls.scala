@@ -20,6 +20,6 @@ import uk.gov.hmrc.performance.conf.ServicesConfiguration
 
 object Urls extends ServicesConfiguration {
 
-  val baseUrl: String             = baseUrlFor("shortforms")
-  val loginStubUrl: String        = s"$baseUrl/auth-login-stub/gg-sign-in"
+  val baseUrl: String      = baseUrlFor("shortforms")
+  val loginStubUrl: String = s"$baseUrl/auth-login-stub/gg-sign-in"
 }
